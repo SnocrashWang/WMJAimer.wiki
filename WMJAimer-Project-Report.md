@@ -177,7 +177,7 @@ P_k &= (I - K_k H)_k^-
 3. 装甲板 Z 轴坐标 $`z_0`$
 4. 装甲板角度 $`\alpha_0`$
 
-但是，当角度合适时，我们很容易同时观测到同一单位的两块装甲板出现在视野中，这种情况出现的概率并不算小。此时，我们可以把我们的观测量扩张至两个装甲板的相关坐标。为此，在卡尔曼滤波的计算过程中需要将与观测量相关的矩阵均扩张至 8 维，包括测量噪声矩阵（事实上，我们在初始化的时候已经定义了两个相同参数、不同尺寸的测量噪声矩阵）。以上过程即观测融合。
+当角度合适时，我们很容易同时观测到同一单位的两块装甲板出现在视野中，这种情况出现的概率并不算小。此时，我们可以把我们的观测量扩张至两个装甲板的相关坐标。为此，在卡尔曼滤波的计算过程中需要将与观测量相关的矩阵均扩张至 8 维，包括测量噪声矩阵（事实上，我们在初始化的时候已经定义了两个相同参数、不同尺寸的测量噪声矩阵）。以上过程即观测融合。
 
 综上，整个系统可以用如下方程描述
 
@@ -246,7 +246,7 @@ i \in \{0, 1, 2, 3\}
 
 关于状态转移噪声的设定，我们查到如下两种不同的方案
 
-> 感谢@xy-23的issue，算法来源见参考文献，文中包含了卡尔曼滤波相关的详尽数学计算
+> 感谢@xy-23的issue，算法来源见参考文献[5]，文中包含了卡尔曼滤波相关的详尽数学计算
 
 1. Piecewise White Noise Model
 
@@ -469,11 +469,15 @@ y_{y,k}
 
 # 总结
 
-鄙人与队友深知系统设计
+本方案基于整车建模的思想路线，在核心的扩展卡尔曼滤波框架外，新增了(1)基于熵权法的目标跟踪、(2)多目标观测融合、(3)基于重投影的 ROI 锁定，极大的增强了观测器的鲁棒性，又通过(4)模型预测控制提高了控制模块的上限。
+
+其中，我们认为多目标观测融合是本方案的核心亮点。它可以通过同时观测两块相邻装甲板的信息快速且稳定的估计出敌方目标的旋转中心，解决了模型的收敛性问题，极大的提高了模型的鲁棒性和收敛速度。
+
+另外，关于反陀螺的调试，我们认为在三维仿真视角下的调试并没有本项目中所提供的俯视角二维可视化调试来得方便。因为我们实际上并没有那么关注装甲板的高度变化问题，主要的问题还是在二维平面上的移动。三维视角用作效果展示非常直观，但是在俯视角下，我们更容易观察到模型在目标平动和旋转等不同运动模式下的拟合效果，便于调节参数平衡。
 
 ## 遗留问题
 
-1. yaw 角度跳变问题
+1. yaw 角度跳变
 
    在特定情况下，根据 solvePnP 和 BA 优化得出的 yaw 角度均可能存在无规律的跳变。截止本方案开源时，我们仍采用 solvePnP 的直接结果，优化方法为 `AP3P`。上海交通大学后续提出的限自由度方案是一种很好的思路，但我们并未引入该方案进行测试。
 
@@ -481,21 +485,23 @@ y_{y,k}
 
    目前的重投影部分代码从旧版的筛选器修改而成，耦合度过高，甚至有些地方依然保留了不精准的计算过程。
 
-3. MPC 调试问题
+3. MPC 调试
+
+   模型预测控制并不是一个新手可以快速上手的算法，它的调试也非常依赖经验主义。如果不追求极致的上限，我们并不推荐使用模型预测控制器。
 
 ---
 
-# 推荐阅读资料
+# 参考文献
 
-[卡尔曼滤波器，DR_CAN，Bilibili](https://www.bilibili.com/video/BV1ez4y1X7eR/?spm_id_from=333.788&vd_source=9d4b3ad031f43830dad4944d85c1384f)
+[1] [卡尔曼滤波器，DR_CAN，Bilibili](https://www.bilibili.com/video/BV1ez4y1X7eR/?spm_id_from=333.788&vd_source=9d4b3ad031f43830dad4944d85c1384f)
 
-[模型预测控制器，DR_CAN，Bilibili](https://www.bilibili.com/video/BV1cL411n7KV/?share_source=copy_web&vd_source=1f484e59e99ed29fdece5126993aa064)
+[2] [模型预测控制器，DR_CAN，Bilibili](https://www.bilibili.com/video/BV1cL411n7KV/?share_source=copy_web&vd_source=1f484e59e99ed29fdece5126993aa064)
 
-[熵权法求权重，一叶障目，知乎](https://www.zhihu.com/question/357680646/answer/943628631)
+[3] [熵权法求权重，一叶障目，知乎](https://www.zhihu.com/question/357680646/answer/943628631)
 
-[上海交通大学22年5月反陀螺补档](https://www.bilibili.com/video/BV1tE421F7u2/?spm_id_from=333.337.search-card.all.click&vd_source=9d4b3ad031f43830dad4944d85c1384f)
+[4] [上海交通大学22年5月反陀螺补档](https://www.bilibili.com/video/BV1tE421F7u2/?spm_id_from=333.337.search-card.all.click&vd_source=9d4b3ad031f43830dad4944d85c1384f)
 
-[Kalman Filter Math](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python/blob/master/07-Kalman-Filter-Math.ipynb)
+[5] [Kalman Filter Math](https://github.com/rlabbe/Kalman-and-Bayesian-Filters-in-Python/blob/master/07-Kalman-Filter-Math.ipynb)
 
 # 特别致谢
 
